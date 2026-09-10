@@ -17,10 +17,10 @@ Pass connection and draft paths as separate literal arguments. When writing Powe
 
 1. Draft an internal incident review and a customer-facing update using only the released evidence. Distinguish observed events, supported inferences, recommendations and unresolved questions. If evidence is missing or conflicting, describe the gap rather than inventing a root cause. Ask the main Airlock workflow for bounded supplements only when that workflow still has capacity; this Skill cannot authorize new materials.
 2. Save a safe JSON draft outside the repository. Use `title`, `sections: [{heading, claims: [{text, evidence_ids}]}]`, and `unresolved_questions`. All text fields are single-line plain text without links or HTML. Each claim needs one or more exact evidence IDs supplied by this session; source references address the sanitized snapshot, not necessarily original-file lines. Known sensitive values must remain transformed, including in the title and unresolved questions.
-3. Run the installed Python 3.12 client:
+3. Run the installed Python 3.12 client using the owner's absolute interpreter path and `-I` before `-m`. This avoids the incompatible `PYTHONHOME`/`PYTHONPATH` observed in TRAEWork; it does not grant filesystem access. Replace the interpreter placeholder with the owner's path:
 
    ```powershell
-   python -m airlock.session_client --connection '<connection file>' report --draft '<safe draft.json>' --json
+   & '<absolute Python 3.12 path>' -I -m airlock.session_client --connection '<connection file>' report --draft '<safe draft.json>' --json
    ```
 
 4. Require exit `0`, `schema_version=finals-session-v1`, and `status=REPORT_VALIDATED` before presenting the returned report. On any client error, stop and report the limitation; the fixed client error does not distinguish a draft rejection from transport or authorization failure. Do not remove required citations, restore raw values, or retry through a different interface.

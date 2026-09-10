@@ -38,7 +38,7 @@ Agent 指明缺失信息后，最多再补证两轮，检索范围始终是该�
 ```powershell
 python -m pip install -e '.[openvino]'
 python scripts/prepare_embedding_model.py
-python -m airlock.session_server `
+python -I -m airlock.session_server `
   --path 'C:\AirlockPrivate\payment-case' `
   --task '分析支付故障，给出有证据引用的内部复盘与客户沟通稿' `
   --connection 'C:\AirlockSessions\payment-session.json' `
@@ -68,11 +68,19 @@ Windows 上应记录实际服务账户、宿主账户、目录 ACL 和模型目�
 连接路径、问题、request ID、草稿路径都作为独立字面量参数传递。拼接 PowerShell 命令时，
 每个值使用单引号包裹，值里的单引号写成两个单引号 `''`；不得把问题文本当作可执行代码插入。
 
+所有 `begin/query/report` 调用均使用所有者提供的已安装 Python 3.12 **绝对路径**，
+并在 `-m` 前保留 `-I`。TRAEWork 实测曾注入不兼容的 `PYTHONHOME/PYTHONPATH`，
+导致解释器启动失败；`-I` 忽略这些 Python 环境设置。下面示例中的解释器路径需替换为实际值。
+`-I` 不授予文件访问权限；macOS 文稿目录的系统授权仍需用户在系统提示中处理，不能把等待授权误报为服务推理。
+
+TRAEWork 使用本地任务，并分别上传主 Skill 和报告 Skill 的 ZIP；每个包根级各含一个 `SKILL.md`。
+不要把连接文件作为附件上传。上传后须确认两项 Skill 已安装，再记录任务中的实际加载与调用。
+
 ```powershell
-python -m airlock.session_client `
+& 'C:\AirlockRuntime\.venv\Scripts\python.exe' -I -m airlock.session_client `
   --connection 'C:\AirlockSessions\payment-session.json' begin --json
 
-python -m airlock.session_client `
+& 'C:\AirlockRuntime\.venv\Scripts\python.exe' -I -m airlock.session_client `
   --connection 'C:\AirlockSessions\payment-session.json' `
   query --question '故障开始前是否有部署或配置变更？需要时间与变更内容。' `
   --request-id 'payment-change-01' --json
@@ -134,7 +142,7 @@ Agent 可以分别编写内部复盘和客户沟通段落。所有事实性主�
 将只含净化信息的草稿保存在独立输出目录，再执行：
 
 ```powershell
-python -m airlock.session_client `
+& 'C:\AirlockRuntime\.venv\Scripts\python.exe' -I -m airlock.session_client `
   --connection 'C:\AirlockSessions\payment-session.json' `
   report --draft 'C:\AirlockOutputs\payment-draft.json' --json
 ```
