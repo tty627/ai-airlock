@@ -1,0 +1,63 @@
+# AI Airlock v2 Enterprise Default Policy
+# Every key in this file is actively enforced by src/airlock/v2/policy/engine.py.
+policy:
+  name: enterprise-default
+  actions:
+    secret: redact
+    pii: pseudonymize
+    internal_infra: pseudonymize
+    custom: pseudonymize
+    injection: isolate
+
+  enforcement:
+    block_on_private_key: false
+    block_on_prompt_injection: false
+    block_on_exfiltration_task: true
+    injection_block_threshold: 0.85
+    confirmation_risk_threshold: null
+
+  entropy:
+    enabled: true
+    min_threshold: 4.2
+    min_length: 20
+
+  rehydration:
+    allow_pii: true
+    allow_internal_infra: true
+    allow_custom: true
+    allow_secrets: false
+
+  vault:
+    ttl_seconds: 3600
+
+  limits:
+    max_files: 2000
+    max_file_bytes: 10485760
+    max_total_bytes: 104857600
+    max_capsule_tokens: 8000
+    max_evidence_rounds: 4
+    max_round_tokens: 4000
+    strict_complete: false
+
+  allowlists:
+    domains:
+      - example.com
+      - example.invalid
+      - localhost
+    values: []
+
+  custom_entities:
+    - name: INTERNAL_DOMAIN
+      pattern: '\b[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:internal|corp|local|lan)\b'
+      category: internal_infra
+      severity: medium
+      action: pseudonymize
+      rehydratable: true
+      case_sensitive: false
+    - name: CONTRACT_ID
+      pattern: '\b(?:CTR|NDA|CUST)-\d{4}-\d{4,8}\b'
+      category: custom
+      severity: high
+      action: pseudonymize
+      rehydratable: true
+      case_sensitive: true

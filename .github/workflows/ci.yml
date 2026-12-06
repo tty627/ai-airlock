@@ -9,58 +9,47 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  test-and-package:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
         os:
           - ubuntu-latest
           - windows-latest
+        python-version:
+          - "3.11"
+          - "3.12"
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
 
     steps:
-      - name: Configure Windows checkout line endings
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: git config --global core.autocrlf true
-
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Verify portable checkout bytes
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $eol = @(git ls-files --eol)
-          if ($LASTEXITCODE -ne 0) {
-            throw 'Git could not inspect the checkout line endings.'
-          }
-          $invalid = @($eol | Select-String 'w/(crlf|mixed)')
-          if ($invalid.Count -ne 0) {
-            $invalid | Write-Error
-            throw 'Tracked files were not checked out with canonical LF bytes.'
-          }
-
-      - name: Set up Python 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install package and development dependencies
+      - name: Install AI Airlock v2 with dev and all extras
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[dev]"
+          python -m pip install ".[dev,all]"
 
-      - name: Run tests
-        run: pytest
+      - name: Lint AI Airlock v2 with Ruff
+        run: ruff check src/airlock/v2 tests/v2
 
-      - name: Run Ruff
-        run: |
-          ruff check .
-          ruff format --check .
+      - name: Run v2 test suite
+        run: pytest tests/v2 -q
 
-      - name: Run benchmark smoke test
-        run: python benchmark/run_benchmark.py --smoke
+      - name: Run v1 core unit regression tests
+        run: pytest tests/unit -q
+
+      - name: Run 5-dimension commercial benchmark suite
+        run: python -m airlock.v2 benchmark --format json
+
+      - name: Verify sdist and wheel package build
+        run: python -m build

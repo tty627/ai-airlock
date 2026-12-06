@@ -1,0 +1,38 @@
+# Version control & local virtualenvs
+.git/
+.gitignore
+.gitattributes
+.github/
+.venv/
+.venv-openvino/
+venv/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Tests, competition archive, media, and heavy local models
+tests/
+docs/archive/
+assets/
+models/
+benchmark/
+demo/
+scripts/
+.release-evidence/
+
+# Local runtime state & secrets
+*.jsonl
+.env
+.env.*
+.DS_Store
+.qoder/

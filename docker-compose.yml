@@ -1,0 +1,57 @@
+services:
+  airlock-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-airlock:2.0.0
+    container_name: ai-airlock-proxy
+    restart: unless-stopped
+    ports:
+      - "${AIRLOCK_PORT:-8787}:8787"
+    environment:
+      AIRLOCK_ADMIN_TOKEN: "${AIRLOCK_ADMIN_TOKEN:-}"
+      OPENAI_UPSTREAM: "${OPENAI_UPSTREAM:-https://api.openai.com}"
+      ANTHROPIC_UPSTREAM: "${ANTHROPIC_UPSTREAM:-https://api.anthropic.com}"
+    command:
+      - "proxy"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8787"
+      - "--policy"
+      - "/etc/airlock/policy.yaml"
+      - "--audit-log"
+      - "/var/lib/airlock/audit.jsonl"
+      - "--openai-upstream"
+      - "${OPENAI_UPSTREAM:-https://api.openai.com}"
+      - "--anthropic-upstream"
+      - "${ANTHROPIC_UPSTREAM:-https://api.anthropic.com}"
+      - "--admin-token"
+      - "${AIRLOCK_ADMIN_TOKEN:-}"
+      - "--semantic"
+    volumes:
+      - ./config/v2_enterprise_policy.yaml:/etc/airlock/policy.yaml:ro
+      - airlock-audit:/var/lib/airlock
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/_airlock/health', timeout=3).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  airlock-audit:
+    driver: local
